@@ -1,6 +1,6 @@
-# Mixamo -> Detis
+# Mixamo -> [Detis](https://detissoftworks.itch.io/detis-engine)
 
-Turns a Mixamo character (its mesh FBX and its animation FBXs) into the `.glb` and its textures to `.dds` files the [Detis Engine](https://detissoftworks.itch.io/detis-engine) loads.  
+Turns a Mixamo character (its mesh FBX and its animation FBXs) to `.glb` and its textures to `.dds` that Detis Engine loads.  
 Detis has no importer: you copy the finished files into your `content/` folder and point the Mesh, Skeletal and Animation components at them.
 
 This is a community tool. It is not affiliated with or endorsed by Detis Engine or its author. The name "Detis Engine" is used only to say what the tool works with.
@@ -119,7 +119,6 @@ Then copy the results into your game (see **Use the output in Detis** below).
 ## Use the output in Detis
 
 Engine paths resolve from `bin/`, so they start with `../content/...`. Here's an example layout that could work for you:
-
 ```
 content/<project>/characters/<name>/
 |-- meshes/<name>.glb
@@ -127,7 +126,6 @@ content/<project>/characters/<name>/
 |-- textures/*.dds
 `-- materials/*.mat
 ```
-
 1. **Rename the animations** to lowercase, with any prefix your code expects (e.g. `Walking__1_.glb` -> `hero_walk.glb`). The engine names each animation after its file, in lowercase. Use that name in `current_animation` and `animation_play`.
 2. **Materials:** make one `.mat` per material slot. Copy an opaque `.mat` from the engine's `content/materials/` and set:
    ```ini
@@ -138,20 +136,31 @@ content/<project>/characters/<name>/
    Keep `u_use_albedo_map = true` and `u_use_normal_map = true` under `[uniforms]`.
 3. **Entity:** on one entity, add these components (in the editor, or in the `.entity` JSON):
    ```json
-   { "type": "Mesh",
-     "mesh_file": "../content/<project>/characters/<name>/meshes/<name>.glb",
-     "material_files": ["../content/<project>/characters/<name>/materials/<name>_body.mat"] },
-   { "type": "Skeletal", "coordinate_system_preset": 0, "show_socket_debug": false },
-   { "type": "Animation",
-     "animations": [ { "file_path": "../content/<project>/characters/<name>/animations/<animation>.glb", "name": "<animation>" } ],
-     "current_animation": "<animation>",
-     "animation_playing": true, "animation_looping": true, "animation_paused": false,
-     "animation_speed": 1.0, "animation_time": 0.0 }
+   {
+      "type": "Mesh",
+      "mesh_file": "../content/<project>/characters/<name>/meshes/<name>.glb",
+      "material_files": ["../content/<project>/characters/<name>/materials/<name>_body.mat"]
+   },
+   {
+      "type": "Skeletal", "coordinate_system_preset": 0, "show_socket_debug": false
+   },
+   {
+      "type": "Animation",
+      "animations": [
+         {
+            "file_path": "../content/<project>/characters/<name>/animations/<animation>.glb",
+            "name": "<animation>"
+         }
+      ],
+      "current_animation": "<animation>",
+      "animation_playing": true, "animation_looping": true, "animation_paused": false,
+      "animation_speed": 1.0, "animation_time": 0.0
+   }
    ```
    - `material_files`: one entry per slot, in the slot order printed in the `[mesh]` log line.
    - Leave the entity's rotation at zero: the mesh already faces -Z.
    - Sockets (attachment points) go in the Skeletal component's `sockets` list (`name`, `bone_name`, `position`, `rotation_quat`, `scale`). Mixamo bones are named `mixamorig:<Bone>`, e.g. `mixamorig:Head`.
-4. **Play it:** an animation in `current_animation` with `animation_playing` on plays by itself, in the editor too. From Lua: `animation_play(mesh_id, "<animation>", true, 0.0, 0.2)` (loop, from the start, 0.2 s crossfade).
+4. **Play it:** an animation in `current_animation` with `animation_playing` **ON** plays by itself, in the editor too. From Lua: `animation_play(mesh_id, "<animation>", true, 0.0, 0.2)` (loop, from the start, 0.2 s crossfade).
 5. **Check it:** run `bin/detis_engine.exe` and look in `bin/log.txt` for load errors. Set `show_socket_debug` to `true` to see the skeleton.
 
 ## Things to consider for current Detis built (will update)
