@@ -3,6 +3,8 @@
 Turns a Mixamo character (its mesh FBX and its animation FBXs) into the `.glb` and its textures to `.dds` files the [Detis Engine](https://detissoftworks.itch.io/detis-engine) loads.  
 Detis has no importer: you copy the finished files into your `content/` folder and point the Mesh, Skeletal and Animation components at them.
 
+This is a community tool. It is not affiliated with or endorsed by Detis Engine or its author. The name "Detis Engine" is used only to say what the tool works with.
+
 ## Before using it
 
 **This is NOT a replacement for the Detis Mixamo preset.** The Skeletal component's **Mixamo** coordinate system preset already loads raw Mixamo files (it fixes the Y-up, 0.01 scale and +90 X rotation). This tool does more, all in one go:
@@ -160,5 +162,9 @@ content/<project>/characters/<name>/
 - **Placed copies don't update.** Each placed copy of a prefab in a `.world` holds its own `animations` and `material_files`.
 - **Texture upside down:** re-export it from GIMP with **Flip image vertically on export** on.
 - **Bumps lit from the wrong side:** invert the normal map's green channel and convert it again.
+
+## License
+- See [MIT](LICENSE.txt)
+- This license covers only the files in this folder. It does **not** cover Detis Engine, Blender, GIMP or Mixamo assets, which keep their own terms.
 
 [^zip]: Windows marks files from a zip download as coming from the internet, and some antivirus programs then flag the `.bat`, because it starts PowerShell with `-ExecutionPolicy Bypass`. Files from `git clone` don't usually get that mark.
