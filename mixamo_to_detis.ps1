@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Apostolos Bouzalas
+# SPDX-License-Identifier: MIT
+
 <#
 Mixamo -> Detis converter.
 

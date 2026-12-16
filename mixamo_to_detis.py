@@ -1,5 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Apostolos Bouzalas
+# SPDX-License-Identifier: MIT
+
 """
-Convert a folder of Mixamo FBXs (one character) into Detis-ready .glb files.
+Converts a folder of Mixamo FBXs (one character) into Detis-ready .glb files.
 
 Run by mixamo_to_detis.ps1, which runs Blender 4.5 headless like this:
 
@@ -30,24 +33,30 @@ Mesh file
   - Imports the mesh FBX, drops Mixamo's extra "Geo" empty and its T-pose action.
   - Joins all mesh objects into one, merges duplicate materials (same base colour
     texture) and renames the slots <name>_<part> (e.g. swat_body, swat_head),
-    <name> being the mesh FBX name.
+    <name> being the mesh FBX name. The largest mesh (normally the body) goes
+    first, so its material is slot 0.
   - Keeps only the UV map the materials use.
   - Applies the FBX's 90 deg X rotation and 0.01 (centimetre) scale, then turns
     the character 180 deg about Blender Z and scales it to --height. The armature
     and mesh end with identity transforms.
-  - Exports armature + mesh as <name>.glb, no animations, no images.
+  - Exports armature + mesh as <name>.glb, no animations, no images, at most
+    4 bone influences per vertex.
   - Writes the packed textures as PNGs (<name>_<part>_albedo/normal/specular/roughness.png)
     into --output/png, for the GIMP DDS step and for artists to edit.
 
 Animation files
   - Imports each animation FBX, moves its action onto the cleaned armature
-    (the rest poses match; the script reports the deviation), scales its location
-    keys from centimetres to the scaled metres.
+    and scales its location keys from centimetres to the scaled metres.
+    The animation needs the same skeleton and rest pose as the mesh: its bone
+    names must match the mesh's, and the script reports the rest pose deviation.
   - Removes horizontal root motion from the Hips bone: the straight-line drift from
     the first to the last frame is subtracted, so loops play in place and
-    still loop seamlessly. Vertical motion and rotation are kept. Animations whose name
-    matches --keep-root-motion (default: "*death*") are left untouched.
-  - Exports armature + that one action as <animation>.glb.
+    still loop seamlessly. Vertical motion and rotation are kept. Moving the entity
+    at the removed speed keeps the feet planted; the [summary] lines list that
+    speed in m/s. Animations whose name matches --keep-root-motion
+    (default: "*death*") are left untouched.
+  - Exports armature + that one action as <animation>.glb, sampled every frame
+    at 30 fps.
 
 The last line printed is "[result] exported <N> skipped <M>" (.glb files only).
 """

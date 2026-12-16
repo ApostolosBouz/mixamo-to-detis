@@ -1,5 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Apostolos Bouzalas
+# SPDX-License-Identifier: MIT
+
 """
-GIMP 3 batch script: turns texture images into Detis .dds files (legacy DXT1/DXT5
+Turns texture images into Detis .dds files (legacy DXT1/DXT5
 with a full mip chain), like the textures that ship with the engine.
 
 Don't run this file directly: mixamo_to_detis.ps1 starts gimp-console with it.
@@ -15,6 +18,8 @@ This script checks no files or folders: mixamo_to_detis.ps1 picks the images
 The file name suffix picks the settings:
     *_albedo  -> BC1 (DXT1), sRGB mips. BC3 (DXT5) if the alpha channel is really used.
     *_normal  -> BC1 (DXT1), linear mips, no channel swizzle.
+    *_specular is skipped (mixamo_to_detis.ps1 doesn't pick it): Detis materials
+    have no specular map slot.
 
 The last log line is "done: <n> converted, <n> failed", which mixamo_to_detis.ps1 reads.
 """
