@@ -45,7 +45,7 @@ Its output GLB already has these fixes, so use it with the **Default** preset (`
 
 ### 2. Download the character from Mixamo
 
-**Fastest way is downloading an animation pack with a sprcific character.** For a character with a full set of animations (idle, walk, run, turn, jump, ...), get a whole Mixamo pack instead of picking animations one by one:
+**Fastest way is downloading an animation pack with a specific character.** For a character with a full set of animations (idle, walk, run, turn, jump, ...), get a whole Mixamo pack instead of picking animations one by one:
 
 1. On mixamo.com, choose a character.
 2. Search the animations for `pack` and open one, e.g. *Male Locomotion Pack*.
@@ -69,8 +69,6 @@ You can still add single animations to that folder later, as below.
 3. Put the character and its animations in one folder, e.g. `Hero\`. Use one folder per character.
 
 Each output file will be named after its downloaded file, with spaces and `( )` turned into `_`: `Walking (1).fbx` becomes `Walking__1_.glb`. For cleaner names, rename the downloaded files however you like, e.g. `Walking (1).fbx` to `Walking.fbx`.
-
-### 3. Convert it
 
 ### 3. Convert it
 
