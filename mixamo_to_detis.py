@@ -325,6 +325,15 @@ def find_fbxs(input_folder, output_folder):
         glb_path = os.path.join(output_folder, out_name(fbx_name) + ".glb")
         if not os.path.isfile(glb_path) or os.path.getmtime(glb_path) <= os.path.getmtime(fbx_path):
             stale.add(fbx_name)
+    
+    # Also warn about .glbs without corresponding FBX because FBX might be renamed or deleted. Not deleting those .glbs though.
+    expected_glb_names = {out_name(fbx_name).lower() + ".glb" for fbx_name in fbx_names}
+    for name in sorted(os.listdir(output_folder), key=str.lower):
+        if not name.lower().endswith(".glb") or name.lower() in expected_glb_names:
+            continue
+
+        if os.path.isfile(os.path.join(output_folder, name)):
+            print("[warning] %s has no FBX (renamed or removed?). Delete it by hand if unused." % name)
 
     return fbx_names, stale
 
