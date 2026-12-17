@@ -654,17 +654,24 @@ def print_mesh_report(mesh, uv_name):
         highest - lowest, lowest, highest))
 
 
-def write_textures(textures, png_folder):
+def write_textures(textures, png_folder, only_missing):
     """Write each material's images as <material>_<kind>.png (or the image's own extension).
 
     Args:
         textures: [(material name, its images)] from rename_materials().
         png_folder: Existing folder to write into.
+        only_missing: True to write only the files that don't exist yet.
     """
     for material_name, images in textures:
         for kind, image in images.items():
             extension = os.path.splitext(image.filepath)[1].lower() or ".png"
-            path = os.path.join(png_folder, "%s_%s%s" % (material_name, kind, extension))
+            file_name = "%s_%s%s" % (material_name, kind, extension)
+            path = os.path.join(png_folder, file_name)
+
+            if only_missing:
+                if os.path.isfile(path):
+                    continue
+                print("[tex] %s missing, writing it" % file_name)
 
             # FBX textures come packed: write the original file bytes.
             if image.packed_file:
@@ -676,13 +683,13 @@ def write_textures(textures, png_folder):
             print("[tex] wrote %s (%dx%d)" % (path, image.size[0], image.size[1]))
 
 
-def build_mesh(args, mesh_fbx, export):
-    """Load and clean the mesh, then export it with its textures.
+def build_mesh(args, mesh_fbx, mesh_changed):
+    """Load and clean the mesh, then write its .glb and textures.
 
     Args:
         args: Parsed arguments (output, height).
         mesh_fbx: Mesh FBX file path.
-        export: False to only load the mesh, for its armature and scale factor.
+        mesh_changed: True to write the .glb and every PNG, false to write only the missing PNGs.
 
     Returns:
         (armature, scale factor). The animations are exported on this armature.
@@ -700,13 +707,13 @@ def build_mesh(args, mesh_fbx, export):
     factor = turn_and_scale_to_height(armature, mesh, args.height, os.path.basename(mesh_fbx))
     print_mesh_report(mesh, uv_name)
 
-    if export:
+    if mesh_changed:
         glb_path = os.path.join(args.output, name + ".glb")
         select_only([armature, mesh], armature)
         export_glb(glb_path, animations=False)
         print("[mesh] wrote", glb_path)
 
-        write_textures(textures, os.path.join(args.output, "png"))
+    write_textures(textures, os.path.join(args.output, "png"), only_missing=not mesh_changed)
 
     return armature, factor
 
@@ -974,9 +981,12 @@ def main():
     """
     args = parse_args()
 
-    # Stop before importing anything when every .glb is up to date: importing is the slow part.
+    # Stop before importing anything when every .glb is up to date because it's slow part.
+    # Now an empty png folder doesn't stop, i.e. loading the mesh writes its PNGs again.
     fbx_names, stale = find_fbxs(args.input, args.output)
-    if not stale:
+    png_folder = os.path.join(args.output, "png")
+    png_folder_has_files = os.path.isdir(png_folder) and any(os.path.isfile(os.path.join(png_folder, name)) for name in os.listdir(png_folder))
+    if not stale and png_folder_has_files:
         for fbx_name in fbx_names:
             print("[skip] %s.glb" % out_name(fbx_name))
         print("[result] exported 0 skipped %d" % len(fbx_names))
@@ -996,7 +1006,7 @@ def main():
 
     mesh_fbx = mesh_fbxs[0]
 
-    # The mesh is loaded even when it isn't stale, because the animations are exported on its armature.
+    # The mesh is loaded even when it isn't stale, because the animations are exported on its armature and its missing PNGs are written again.
     mesh_changed = os.path.basename(mesh_fbx) in stale
     exported = 0
     skipped = 0
