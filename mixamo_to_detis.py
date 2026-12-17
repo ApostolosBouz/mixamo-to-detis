@@ -828,11 +828,20 @@ def import_animation_action(animation_fbx, rest_heads, factor):
         between an animation bone's rest position and the mesh's.
 
     Raises:
-        RuntimeError: The animation's bone names differ from the mesh's.
+        RuntimeError: The FBX has no armature, the armature has no action,
+            or the animation's bone names differ from the mesh's.
     """
+    print("[anim] importing %s" % os.path.basename(animation_fbx))
     objects, actions = import_fbx(animation_fbx)
-    animation_armature = next(obj for obj in objects if obj.type == "ARMATURE")
-    action = animation_armature.animation_data.action
+
+    animation_armature = next((obj for obj in objects if obj.type == "ARMATURE"), None)
+    if animation_armature is None:
+        raise RuntimeError("%s: no armature" % out_name(animation_fbx))
+
+    animation_data = animation_armature.animation_data
+    action = animation_data.action if animation_data else None
+    if action is None:
+        raise RuntimeError("%s: armature has no action" % out_name(animation_fbx))
 
     bone_names = {bone.name for bone in animation_armature.data.bones}
     if bone_names != set(rest_heads):
