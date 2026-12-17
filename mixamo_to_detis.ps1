@@ -174,7 +174,8 @@ function ConvertWithBlender([string]$characterFolder, [string]$outputFolder)
     {
         return @{ Ok = $true; Exported = [int]$Matches[1]; Skipped = [int]$Matches[2] }
     }
-    return @{ Ok = $true; Exported = 0; Skipped = 0 }
+    Write-Host "FAILED: Blender gave no [result] line." -ForegroundColor Red
+    return @{ Ok = $false; Exported = 0; Skipped = 0 }
 }
 
 # Finds the *_albedo and *_normal images in the png folder whose .dds is missing or not newer.
