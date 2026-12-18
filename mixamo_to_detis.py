@@ -234,6 +234,7 @@ def distance_from_identity(matrix):
     """
     identity = Matrix.Identity(4)
     largest = 0.0
+
     for row in range(4):
         for column in range(4):
             largest = max(largest, abs(matrix[row][column] - identity[row][column]))
@@ -948,7 +949,7 @@ def build_animations(args, armature, factor, animation_fbxs, stale, mesh_changed
 
         action, rest_deviation = import_animation_action(animation_fbx, rest_heads, factor)
         first_frame, last_frame = action.frame_range
-        frames = int(last_frame - first_frame) + 1
+        frames = frame_count(action)
         seconds = (last_frame - first_frame) / fps
 
         keep_root_motion = name_matches(name, args.keep_root_motion)
