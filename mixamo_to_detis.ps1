@@ -17,8 +17,7 @@ Start-Transcript -LiteralPath (Join-Path $PSScriptRoot 'mixamo_to_detis.log') | 
 
 $droppedPaths = @($args)
 
-# Read and write numbers with a dot, so that Desired_Character_Height from config (default 1.80)
-# is perfectly fine to read whatever language Windows is set to.
+# Read and write numbers with a dot, so Desired_Character_Height (default 1.80) reads the same whatever language Windows is set to.
 $dotNumbers = [System.Globalization.CultureInfo]::InvariantCulture
 
 function StopWithError([string]$message)
@@ -33,7 +32,7 @@ function TestFolderHasFbx([string]$folder)
     return $fbxFiles.Count -gt 0
 }
 
-# Checks before any work below.
+# Checks before any work.
 # Each one stops the script, except the GIMP one, which asks.
 
 if ($droppedPaths.Count -eq 0)
@@ -48,6 +47,8 @@ if (-not (Test-Path -LiteralPath $configPath -PathType Leaf))
 {
     StopWithError "config.ini not found. Copy config.example.ini to config.ini next to it and set the values."
 }
+
+# Each "name = value" line becomes $config[name]. Comments and other lines are skipped.
 $config = @{}
 foreach ($line in Get-Content -LiteralPath $configPath -Encoding UTF8)
 {
@@ -102,7 +103,6 @@ if (-not $gimpFound)
     }
 }
 
-
 # Find the character folders.
 # Each holds one character's FBXs: its mesh and its animations.
 # A dropped folder with no FBXs is searched one level down for character folders.
@@ -125,15 +125,18 @@ foreach ($folder in $droppedFolders)
 $characterFolders = @($characterFolders | Select-Object -Unique)
 
 # Last check that at least one character was found.
-if ($characterFolders.Count -eq 0) { StopWithError "Nothing to convert." }
+if ($characterFolders.Count -eq 0)
+{
+    StopWithError "Nothing to convert."
+}
 
-# Convert steps through one call per character and its animations.
+# The convert functions.
 # They read $blenderExe, $heightText and $gimpExe from the checks above, and the two script paths below.
 
 $blenderScript = Join-Path $PSScriptRoot 'mixamo_to_detis.py'
 $gimpScript = Join-Path $PSScriptRoot 'png_to_dds_gimp.py'
 
-# Runs Blender on the character folder. mixamo_to_detis.py lists its FBXs and exports only the stale ones.
+# Runs Blender on the character folder. mixamo_to_detis.py lists its FBXs and exports only the ones that changed.
 # Returns @{ Ok; Exported; Skipped }. Ok is false when Blender fails.
 function ConvertWithBlender([string]$characterFolder, [string]$outputFolder)
 {
@@ -141,8 +144,8 @@ function ConvertWithBlender([string]$characterFolder, [string]$outputFolder)
         '--input', $characterFolder, '--output', $outputFolder, '--height', $heightText)
 
     # Show Blender's output live and keep it to read the [result] line.
-    # stderr lines arrive as error records: take their message as the text.
-    # The FBX importer's version line and 'Short' property warning are hidden.
+    # Blender's error output arrives as error records, so use their message as the text.
+    # The FBX importer's version line and its 'Short' property warning are hidden.
     $blenderOutput = & $blenderExe $blenderArgs 2>&1 |
         ForEach-Object {
             if ($_ -is [System.Management.Automation.ErrorRecord])
@@ -159,6 +162,7 @@ function ConvertWithBlender([string]$characterFolder, [string]$outputFolder)
                 $outputLine
             }
         }
+
     if ($LASTEXITCODE -ne 0)
     {
         Write-Host "FAILED: Blender exited with code $LASTEXITCODE." -ForegroundColor Red
@@ -176,7 +180,7 @@ function ConvertWithBlender([string]$characterFolder, [string]$outputFolder)
     return @{ Ok = $false; Exported = 0; Skipped = 0 }
 }
 
-# Finds the *_albedo and *_normal images in the png folder whose .dds is missing or not newer.
+# Finds the *_albedo and *_normal images in the png folder whose .dds is missing or not newer than the image.
 # Others (e.g. Mixamo *_specular: Detis materials have no specular map slot) are ignored.
 # Returns @{ Files; Skipped }.
 function FindImagesToConvert([string]$outputFolder)
@@ -213,15 +217,16 @@ function FindImagesToConvert([string]$outputFolder)
 function ConvertWithGimp($imageFiles, [string]$outputFolder)
 {
     $gimpLogPath = Join-Path $outputFolder 'png_to_dds.log'
-    # | can't appear in a Windows path, so it separates the files.
+
     $env:DDS_FILES = $imageFiles -join '|'
     $env:DDS_OUT_DIR = $outputFolder
     $env:DDS_LOG = $gimpLogPath
-    # --quit is required: without it gimp-console stays running after the batch command.
+
     $gimpCommand = "exec(open(r'$gimpScript', encoding='utf-8').read())"
     $gimpArgs = @('-i', '-n', '--quit', '--batch-interpreter=python-fu-eval', '-b', "`"$gimpCommand`"")
     Start-Process -FilePath $gimpExe -NoNewWindow -Wait -ArgumentList $gimpArgs
 
+    # Read the GIMP log and delete it, then show it.
     $gimpOutput = @()
     if (Test-Path -LiteralPath $gimpLogPath)
     {
@@ -240,7 +245,7 @@ function ConvertWithGimp($imageFiles, [string]$outputFolder)
     return $null
 }
 
-# ---- Convert
+# Convert each character folder.
 
 $summaryLines = @()
 $failedCharacters = @()
@@ -250,18 +255,19 @@ foreach ($characterFolder in $characterFolders)
     $outputFolder = Join-Path $characterFolder ((Split-Path -Leaf $characterFolder) + '_detis')
     Write-Host ""
     Write-Host "=== $characterFolder" -ForegroundColor Cyan
-    # Creates <name>_detis too. Does nothing if they exist.
+
+    # Creates <name>_detis and its png folder. Does nothing if they exist.
     [void][System.IO.Directory]::CreateDirectory((Join-Path $outputFolder 'png'))
 
-    $blender = ConvertWithBlender $characterFolder $outputFolder
-    if (-not $blender.Ok)
+    $blenderResult = ConvertWithBlender $characterFolder $outputFolder
+    if (-not $blenderResult.Ok)
     {
         $summaryLines += "  ${characterFolder}: failed in Blender"
         $failedCharacters += $characterFolder
         continue
     }
-    $exportedCount = $blender.Exported
-    $skippedCount = $blender.Skipped
+    $exportedCount = $blenderResult.Exported
+    $skippedCount = $blenderResult.Skipped
     $ddsFailedCount = 0
     $gimpNote = ''
 
@@ -271,11 +277,11 @@ foreach ($characterFolder in $characterFolders)
         $skippedCount += $images.Skipped
         if ($images.Files.Count -gt 0)
         {
-            $gimp = ConvertWithGimp $images.Files $outputFolder
-            if ($gimp)
+            $gimpResult = ConvertWithGimp $images.Files $outputFolder
+            if ($gimpResult)
             {
-                $exportedCount += $gimp.Converted
-                $ddsFailedCount = $gimp.Failed
+                $exportedCount += $gimpResult.Converted
+                $ddsFailedCount = $gimpResult.Failed
                 if ($ddsFailedCount -gt 0)
                 {
                     $failedCharacters += $characterFolder
@@ -289,10 +295,11 @@ foreach ($characterFolder in $characterFolders)
             }
         }
     }
+
     $summaryLines += "  ${characterFolder}: exported $exportedCount, skipped $skippedCount, failed $ddsFailedCount$gimpNote"
 }
 
-# ---- Summary
+# Print the summary.
 
 Write-Host ""
 Write-Host "Summary:"
@@ -302,5 +309,9 @@ if ($failedCharacters.Count -gt 0)
     Write-Host "Failed characters:" -ForegroundColor Red
     $failedCharacters | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
 }
+
 Stop-Transcript | Out-Null
-if ($failedCharacters.Count -gt 0) { exit 1 }
+if ($failedCharacters.Count -gt 0)
+{
+    exit 1
+}

@@ -105,7 +105,7 @@ def parse_args():
 # Helpers
 # ---------------------------------------------------------------------------
 
-def out_name(path):
+def make_output_name(path):
     """Turn an FBX path into its output name: spaces and ( ) become _, case is kept.
 
     Example: Walking (1).fbx -> Walking__1_
@@ -267,18 +267,18 @@ def apply_transforms(armature, mesh):
             raise RuntimeError("%s transform is not identity after apply (dev %g)" % (obj.name, distance))
 
 
-def turn_and_scale(factor):
+def turn_and_scale(scale_factor):
     """Build the matrix that turns the character to face glTF -Z and scales it.
 
     It turns 180 deg about Blender Z (-Y forward -> +Y forward, which is glTF -Z), then scales.
 
     Args:
-        factor: Uniform scale factor.
+        scale_factor: Uniform scale factor.
 
     Returns:
         The 4x4 matrix.
     """
-    return Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Scale(factor, 4)
+    return Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Scale(scale_factor, 4)
 
 
 def reset_pose(armature):
@@ -320,15 +320,15 @@ def find_fbxs(input_folder, output_folder):
     if not fbx_names:
         raise RuntimeError("No .fbx files in %s" % input_folder)
 
-    stale = set()
+    stale_fbx_names = set()
     for fbx_name in fbx_names:
         fbx_path = os.path.join(input_folder, fbx_name)
-        glb_path = os.path.join(output_folder, out_name(fbx_name) + ".glb")
+        glb_path = os.path.join(output_folder, make_output_name(fbx_name) + ".glb")
         if not os.path.isfile(glb_path) or os.path.getmtime(glb_path) <= os.path.getmtime(fbx_path):
-            stale.add(fbx_name)
+            stale_fbx_names.add(fbx_name)
     
     # Also warn about .glbs without corresponding FBX because FBX might be renamed or deleted. Not deleting those .glbs though.
-    expected_glb_names = {out_name(fbx_name).lower() + ".glb" for fbx_name in fbx_names}
+    expected_glb_names = {make_output_name(fbx_name).lower() + ".glb" for fbx_name in fbx_names}
     for name in sorted(os.listdir(output_folder), key=str.lower):
         if not name.lower().endswith(".glb") or name.lower() in expected_glb_names:
             continue
@@ -336,7 +336,7 @@ def find_fbxs(input_folder, output_folder):
         if os.path.isfile(os.path.join(output_folder, name)):
             print("[warning] %s has no FBX (renamed or removed?). Delete it by hand if unused." % name)
 
-    return fbx_names, stale
+    return fbx_names, stale_fbx_names
 
 
 def frame_count(action):
@@ -629,17 +629,17 @@ def turn_and_scale_to_height(armature, mesh, height, fbx_name):
     if measured <= 0:
         raise RuntimeError("%s: measured height %.4f m is not positive" % (fbx_name, measured))
 
-    factor = height / measured
-    print("[scale] measured %.4f m, height %.4f m, factor %.4f" % (measured, height, factor))
+    scale_factor = height / measured
+    print("[scale] measured %.4f m, height %.4f m, factor %.4f" % (measured, height, scale_factor))
 
     # Setting both world matrices turns the mesh once, whether or not it is parented to the armature.
-    turn = turn_and_scale(factor)
+    turn = turn_and_scale(scale_factor)
     armature.matrix_world = turn
     bpy.context.view_layer.update()
     mesh.matrix_world = turn
     apply_transforms(armature, mesh)
 
-    return factor
+    return scale_factor
 
 
 def print_mesh_report(mesh, uv_name):
@@ -704,7 +704,7 @@ def build_mesh(args, mesh_fbx, mesh_changed):
     Returns:
         (armature, scale factor). The animations are exported on this armature.
     """
-    name = out_name(mesh_fbx)
+    name = make_output_name(mesh_fbx)
 
     armature, meshes = import_mesh_fbx(mesh_fbx)
     mesh = join_meshes(meshes, name)
@@ -714,7 +714,7 @@ def build_mesh(args, mesh_fbx, mesh_changed):
 
     # Apply the FBX rotation and centimetre scale, then turn and scale to --height.
     apply_transforms(armature, mesh)
-    factor = turn_and_scale_to_height(armature, mesh, args.height, os.path.basename(mesh_fbx))
+    scale_factor = turn_and_scale_to_height(armature, mesh, args.height, os.path.basename(mesh_fbx))
     print_mesh_report(mesh, uv_name)
 
     if mesh_changed:
@@ -725,7 +725,7 @@ def build_mesh(args, mesh_fbx, mesh_changed):
 
     write_textures(textures, os.path.join(args.output, "png"), only_missing=not mesh_changed)
 
-    return armature, factor
+    return armature, scale_factor
 
 
 # ---------------------------------------------------------------------------
@@ -770,23 +770,23 @@ def set_linear_keys(curve, frames, values):
     curve.update()
 
 
-def scale_locations(action, factor):
+def scale_locations(action, scale_factor):
     """Multiply every location key and its handles by a factor.
 
     A key's co is (frame, value), so co.y is the value.
 
     Args:
         action: The action.
-        factor: Scale factor.
+        scale_factor: Scale factor.
     """
     for curve in action.fcurves:
         if not curve.data_path.endswith(".location"):
             continue
 
         for key in curve.keyframe_points:
-            key.co.y *= factor
-            key.handle_left.y *= factor
-            key.handle_right.y *= factor
+            key.co.y *= scale_factor
+            key.handle_left.y *= scale_factor
+            key.handle_right.y *= scale_factor
 
         curve.update()
 
@@ -832,13 +832,13 @@ def strip_horizontal_root_motion(action, armature, first_frame, last_frame):
     return drift.x, drift.y
 
 
-def import_animation_action(animation_fbx, rest_heads, factor):
+def import_animation_action(animation_fbx, rest_heads, scale_factor):
     """Import an animation FBX and keep only its action, with location keys scaled to match the mesh.
 
     Args:
         animation_fbx: Animation FBX file path.
         rest_heads: {bone name: rest position} of the mesh armature.
-        factor: The mesh's scale factor.
+        scale_factor: The mesh's scale factor.
 
     Returns:
         (action, rest deviation): the deviation is the largest distance in metres
@@ -853,27 +853,27 @@ def import_animation_action(animation_fbx, rest_heads, factor):
 
     animation_armature = next((obj for obj in objects if obj.type == "ARMATURE"), None)
     if animation_armature is None:
-        raise RuntimeError("%s: no armature" % out_name(animation_fbx))
+        raise RuntimeError("%s: no armature" % make_output_name(animation_fbx))
 
     animation_data = animation_armature.animation_data
     action = animation_data.action if animation_data else None
     if action is None:
-        raise RuntimeError("%s: armature has no action" % out_name(animation_fbx))
+        raise RuntimeError("%s: armature has no action" % make_output_name(animation_fbx))
 
     bone_names = {bone.name for bone in animation_armature.data.bones}
     if bone_names != set(rest_heads):
         raise RuntimeError("%s: bone names differ from the mesh (%s)" % (
-            out_name(animation_fbx), bone_names ^ set(rest_heads)))
+            make_output_name(animation_fbx), bone_names ^ set(rest_heads)))
 
     # Turn and scale the animation bones like the mesh armature before comparing.
-    turn = turn_and_scale(factor)
+    turn = turn_and_scale(scale_factor)
     rest_deviation = 0.0
     for bone in animation_armature.data.bones:
         head = turn @ (animation_armature.matrix_world @ bone.matrix_local).translation
         rest_deviation = max(rest_deviation, (head - rest_heads[bone.name]).length)
 
-    # The animation armature is in centimetres (object scale 0.01); ours is in metres x factor.
-    location_factor = animation_armature.matrix_world.to_scale().x * factor
+    # The animation armature is in centimetres (object scale 0.01); ours is in metres x scale_factor.
+    location_factor = animation_armature.matrix_world.to_scale().x * scale_factor
 
     for obj in objects:
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -915,15 +915,15 @@ def export_action(armature, action, name, first_frame, last_frame, glb_path):
     bpy.data.actions.remove(action)
 
 
-def build_animations(args, armature, factor, animation_fbxs, stale, mesh_changed):
+def build_animations(args, armature, scale_factor, animation_fbxs, stale_fbx_names, mesh_changed):
     """Export each stale animation FBX on the mesh armature and print the [summary] lines.
 
     Args:
         args: Parsed arguments (output, keep_root_motion).
         armature: The mesh armature.
-        factor: The mesh's scale factor.
+        scale_factor: The mesh's scale factor.
         animation_fbxs: Animation FBX file paths.
-        stale: File names of the stale FBXs, from find_fbxs().
+        stale_fbx_names: File names of the stale FBXs, from find_fbxs().
         mesh_changed: True to export every animation, stale or not.
 
     Returns:
@@ -939,15 +939,15 @@ def build_animations(args, armature, factor, animation_fbxs, stale, mesh_changed
     skipped = 0
 
     for animation_fbx in animation_fbxs:
-        name = out_name(animation_fbx)
+        name = make_output_name(animation_fbx)
 
         # A changed mesh changes the scale, so every animation is exported again.
-        if os.path.basename(animation_fbx) not in stale and not mesh_changed:
+        if os.path.basename(animation_fbx) not in stale_fbx_names and not mesh_changed:
             print("[skip] %s.glb" % name)
             skipped += 1
             continue
 
-        action, rest_deviation = import_animation_action(animation_fbx, rest_heads, factor)
+        action, rest_deviation = import_animation_action(animation_fbx, rest_heads, scale_factor)
         first_frame, last_frame = action.frame_range
         frames = frame_count(action)
         seconds = (last_frame - first_frame) / fps
@@ -993,12 +993,12 @@ def main():
 
     # Stop before importing anything when every .glb is up to date because it's slow part.
     # Now an empty png folder doesn't stop, i.e. loading the mesh writes its PNGs again.
-    fbx_names, stale = find_fbxs(args.input, args.output)
+    fbx_names, stale_fbx_names = find_fbxs(args.input, args.output)
     png_folder = os.path.join(args.output, "png")
     png_folder_has_files = os.path.isdir(png_folder) and any(os.path.isfile(os.path.join(png_folder, name)) for name in os.listdir(png_folder))
-    if not stale and png_folder_has_files:
+    if not stale_fbx_names and png_folder_has_files:
         for fbx_name in fbx_names:
-            print("[skip] %s.glb" % out_name(fbx_name))
+            print("[skip] %s.glb" % make_output_name(fbx_name))
         print("[result] exported 0 skipped %d" % len(fbx_names))
         return
 
@@ -1017,13 +1017,13 @@ def main():
     mesh_fbx = mesh_fbxs[0]
 
     # The mesh is loaded even when it isn't stale, because the animations are exported on its armature and its missing PNGs are written again.
-    mesh_changed = os.path.basename(mesh_fbx) in stale
+    mesh_changed = os.path.basename(mesh_fbx) in stale_fbx_names
     exported = 0
     skipped = 0
     if mesh_changed:
         exported += 1
     else:
-        print("[skip] %s.glb" % out_name(mesh_fbx))
+        print("[skip] %s.glb" % make_output_name(mesh_fbx))
         skipped += 1
 
     # Clear what find_mesh_and_animations() imported.
@@ -1032,13 +1032,13 @@ def main():
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0
 
-    armature, factor = build_mesh(args, mesh_fbx, mesh_changed)
+    armature, scale_factor = build_mesh(args, mesh_fbx, mesh_changed)
 
     # Mixamo animations are 30 fps; the FBX importer sets this too, but be explicit.
     scene.render.fps = 30
     scene.render.fps_base = 1.0
 
-    animations_exported, animations_skipped = build_animations(args, armature, factor, animation_fbxs, stale, mesh_changed)
+    animations_exported, animations_skipped = build_animations(args, armature, scale_factor, animation_fbxs, stale_fbx_names, mesh_changed)
     exported += animations_exported
     skipped += animations_skipped
 
