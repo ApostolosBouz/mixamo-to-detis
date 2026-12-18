@@ -5,7 +5,7 @@
 Mixamo -> Detis converter.
 
 mixamo_to_detis.bat starts this script with the folders dropped onto it. It then:
-1. Reads config.ini for the tool paths and the height (see README.md).
+1. Reads config.ini for the tool paths, the height and the root motion keep patterns (see README.md).
 2. Checks the tools and the dropped folders, and finds the character folders (folders of Mixamo FBXs).
 3. For each character, creates <folder>\<folder name>_detis and its png subfolder.
 4. Runs Blender with mixamo_to_detis.py on the character folder. It exports only the FBXs that changed.
@@ -90,6 +90,9 @@ if (-not $isNumber -or -not ($height -gt 0) -or [double]::IsInfinity($height))
 }
 $heightText = $height.ToString($dotNumbers)
 
+# Optional. When the line is missing or empty, nothing gis passes and mixamo_to_detis.py keep "*death*".
+$keepRootMotion = [string]$config['Keep_Root_Motion']
+
 # If config.ini Gimp_Path does not point to a file, ask whether to go on without the .dds step.
 $gimpExe = $config['Gimp_Path']
 $gimpFound = $gimpExe -and (Test-Path -LiteralPath $gimpExe -PathType Leaf)
@@ -131,7 +134,7 @@ if ($characterFolders.Count -eq 0)
 }
 
 # The convert functions.
-# They read $blenderExe, $heightText and $gimpExe from the checks above, and the two script paths below.
+# They read $blenderExe, $heightText, $keepRootMotion and $gimpExe from the checks above, and the two script paths below.
 
 $blenderScript = Join-Path $PSScriptRoot 'mixamo_to_detis.py'
 $gimpScript = Join-Path $PSScriptRoot 'png_to_dds_gimp.py'
@@ -140,8 +143,11 @@ $gimpScript = Join-Path $PSScriptRoot 'png_to_dds_gimp.py'
 # Returns @{ Ok; Exported; Skipped }. Ok is false when Blender fails.
 function ConvertWithBlender([string]$characterFolder, [string]$outputFolder)
 {
-    $blenderArgs = @('-b', '--factory-startup', '--python-exit-code', '1', '--python', $blenderScript, '--',
-        '--input', $characterFolder, '--output', $outputFolder, '--height', $heightText)
+    $blenderArgs = @('-b', '--factory-startup', '--python-exit-code', '1', '--python', $blenderScript, '--', '--input', $characterFolder, '--output', $outputFolder, '--height', $heightText)
+    if($keepRootMotion)
+    {
+        $blenderArgs += '--keep-root-motion', $keepRootMotion
+    }
 
     # Show Blender's output live and keep it to read the [result] line.
     # Blender's error output arrives as error records, so use their message as the text.

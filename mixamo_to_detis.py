@@ -53,8 +53,8 @@ Animation files
     the first to the last frame is subtracted, so loops play in place and
     still loop seamlessly. Vertical motion and rotation are kept. Moving the entity
     at the removed speed keeps the feet planted; the [summary] lines list that
-    speed in m/s. Animations whose name matches --keep-root-motion
-    (default: "*death*") are left untouched.
+    speed in m/s. --keep-root-motion (default: "*death*") are left untouched. mixamo_to_detis.ps1
+    takes these patterns from Keep_Root_Motion in config.ini.
   - Exports armature + that one action as <animation>.glb, sampled every frame
     at 30 fps.
 
@@ -659,9 +659,9 @@ def print_mesh_report(mesh, uv_name):
         max_influences = max(max_influences, influences)
 
     lowest, highest = vertex_z_range(mesh)
-    print("[mesh] %s: %d verts, %d tris, materials %s, uv '%s', max influences %d, height %.3f m (z %.3f..%.3f)" % (
-        mesh.name, len(mesh.data.vertices), triangle_count, material_names, uv_name, max_influences,
-        highest - lowest, lowest, highest))
+    print("[mesh] %s: %d verts, %d tris, materials %s, uv '%s', max influences %d, "
+          "height %.3f m (z %.3f..%.3f)" % (mesh.name, len(mesh.data.vertices),
+          triangle_count, material_names, uv_name, max_influences, highest - lowest, lowest, highest))
 
 
 def write_textures(textures, png_folder, only_missing):

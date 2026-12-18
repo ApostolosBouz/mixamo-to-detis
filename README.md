@@ -33,13 +33,14 @@ Its output GLB already has these fixes, so use it with the **Default** preset (`
 1. Get this with `git clone` rather than a zip download.[^zip]
 2. Install **Blender 4.5**. To get textures too, install **GIMP 3** (tested with 3.0.4). Both are free.
 3. In this folder, copy `config.example.ini` and name the copy `config.ini`.
-4. Open `config.ini` in Notepad and fill in three lines:
+4. Open `config.ini` in Notepad and fill in these lines:
 
    | Line | What to write |
    |---|---|
    | `Blender_Path` | Where `blender.exe` is, e.g. `C:\Program Files\Blender Foundation\Blender 4.5\blender.exe`. |
    | `Gimp_Path` | Where GIMP's `gimp-console-3.x.exe` is, in GIMP's `bin` folder. If it's wrong, the tool asks whether to go on without textures. |
    | `Desired_Character_Height` | How tall the character should be, in metres, from feet to the top of the head, e.g. `1.80`. |
+   | `Keep_Root_Motion` | Animations that keep their travel (root motion), as name patterns separated by commas, case ignored, e.g. `*death*,*dying*`. Without this line, only `*death*` keeps root motion. |
 
 5. Save the file.
 
@@ -82,7 +83,7 @@ Each output file will be named after its downloaded file, with spaces and `( )` 
    - `png\`: the same textures as PNGs, to edit or redo with PBR magic if you like.
 4. If something failed, open `mixamo_to_detis.log` next to the `.bat`. It holds everything the window showed.
 5. The `[summary]` lines in the log list each animation's root motion speed in m/s. The tool removed that travel so the animation plays in place. Move the entity at that speed in your gameplay code and the feet stay planted.
-   - Animations named `*death*` keep their travel.
+   - Animations whose name matches a `Keep_Root_Motion` pattern in `config.ini` keep their travel.
 
 Then copy the results into your game (see **Use the output in Detis** below).
 
@@ -90,6 +91,7 @@ Then copy the results into your game (see **Use the output in Detis** below).
 
 - Add or replace files in the character folder and drag it onto the `.bat` again. Only new or changed files are converted again.
 - After you change `Desired_Character_Height`, delete the `Hero_detis` folder first. Otherwise the tool keeps the old size.
+- After you change `Keep_Root_Motion`, delete the `.glb` of each animation the change affects. Otherwise the tool keeps the old ones.
 
 ## Use the output in Detis
 
