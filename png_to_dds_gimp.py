@@ -56,11 +56,7 @@ def next_power_of_two(n):
     Returns:
         The power of two.
     """
-    power = 1
-    while power < n:
-        power *= 2
-
-    return power
+    return 1 << (n - 1).bit_length()
 
 
 def alpha_is_used(layer):

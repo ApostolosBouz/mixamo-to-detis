@@ -36,7 +36,6 @@ function TestFolderHasFbx([string]$folder)
 # Checks before any work below.
 # Each one stops the script, except the GIMP one, which asks.
 
-# Something was dropped, go check.
 if ($droppedPaths.Count -eq 0)
 {
     Write-Host "Usage: drop a character folder (a folder of Mixamo FBXs), or a folder of character folders, onto mixamo_to_detis.bat."
@@ -70,8 +69,7 @@ if (-not $blenderExe -or -not (Test-Path -LiteralPath $blenderExe -PathType Leaf
     StopWithError "Blender not found at Blender_Path '$blenderExe'. Set it in config.ini."
 }
 
-# Stop if a dropped path is not a folder.
-# Keep each one as a full path, which Blender needs.
+# Keep each dropped path as a full path for Blender to use.
 $droppedFolders = @()
 foreach ($path in $droppedPaths)
 {
