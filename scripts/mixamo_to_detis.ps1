@@ -13,7 +13,7 @@ mixamo_to_detis.bat starts this script with the folders dropped onto it. It then
 6. Prints a summary and saves the whole output to mixamo_to_detis.log next to this file.
 #>
 
-Start-Transcript -LiteralPath (Join-Path $PSScriptRoot 'mixamo_to_detis.log') | Out-Null
+Start-Transcript -LiteralPath (Join-Path $PSScriptRoot '../mixamo_to_detis.log') | Out-Null
 
 $droppedPaths = @($args)
 
@@ -42,7 +42,7 @@ if ($droppedPaths.Count -eq 0)
 }
 
 # Stop if config.ini is missing. Read its Name = value lines and skip ; and # comments.
-$configPath = Join-Path $PSScriptRoot 'config.ini'
+$configPath = Join-Path $PSScriptRoot '../config.ini'
 if (-not (Test-Path -LiteralPath $configPath -PathType Leaf))
 {
     StopWithError "config.ini not found. Copy config.example.ini to config.ini next to it and set the values."

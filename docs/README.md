@@ -186,7 +186,7 @@ However, feel free to open issues, especially when it comes to bugs surfacing fr
 
 ## License
 
-This tool is MIT licensed. See [LICENSE](LICENSE).
+This tool is MIT licensed. See [LICENSE](LICENSE.txt).
 
 The MIT license covers only this tool's own files. Detis Engine, Blender and GIMP are separate programs with their own licenses and terms, and you get and use them under those. Mixamo characters and animations, and the files this tool makes from them, fall under Adobe's Mixamo terms.
 
