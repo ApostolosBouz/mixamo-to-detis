@@ -39,8 +39,9 @@ Its output GLB already has these fixes, so use it with the **Default** preset (`
    |---|---|
    | `Blender_Path` | Where `blender.exe` is, e.g. `C:\Program Files\Blender Foundation\Blender 4.5\blender.exe`. |
    | `Gimp_Path` | Where GIMP's `gimp-console-3.x.exe` is, in GIMP's `bin` folder. If it's wrong, the tool asks whether to go on without textures. |
-   | `Desired_Character_Height` | How tall the character should be, in metres, from feet to the top of the head, e.g. `1.80`. |
+   | `Hips_Bone = mixamorig:Hips` | Name of the Mixamo hips bone. You almost never would need to change it, but you never know. |
    | `Keep_Root_Motion` | Animations that keep their travel (root motion), as name patterns separated by commas, case ignored, e.g. `*death*,*dying*`. Without this line, only `*death*` keeps root motion. |
+   | `Desired_Character_Height` | How tall the character should be, in metres, from feet to the top of the head, e.g. `1.80`. |
 
 5. Save the file.
 

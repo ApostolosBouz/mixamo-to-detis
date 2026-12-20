@@ -5,12 +5,12 @@
 Mixamo -> Detis converter.
 
 mixamo_to_detis.bat starts this script with the folders dropped onto it. It then:
-1. Reads config.ini for the tool paths, the height and the root motion keep patterns (see README.md).
+1. Reads config.ini for the tool paths, the hips bone name, the root motion keep patterns and the height.
 2. Checks the tools and the dropped folders, and finds the character folders (folders of Mixamo FBXs).
 3. For each character, creates <folder>\<folder name>_detis and its png subfolder.
 4. Runs Blender with mixamo_to_detis.py on the character folder. It exports only the FBXs that changed.
 5. Runs GIMP with png_to_dds_gimp.py on the png images that need a new .dds.
-6. Prints a summary and saves the whole output to mixamo_to_detis.log next to this file.
+6. Prints a summary and saves the whole output to mixamo_to_detis.log next to mixamo_to_detis.bat.
 #>
 
 Start-Transcript -LiteralPath (Join-Path $PSScriptRoot '../mixamo_to_detis.log') | Out-Null
@@ -81,6 +81,12 @@ foreach ($path in $droppedPaths)
     $droppedFolders += (Resolve-Path -LiteralPath $path).ProviderPath
 }
 
+# Optional. When the line is missing or empty, nothing is passed and mixamo_to_detis.py keeps "*death*".
+$keepRootMotion = [string]$config['Keep_Root_Motion']
+
+# Optional. When the line is missing or empty, nothing is passed and mixamo_to_detis.py uses "mixamorig:Hips".
+$hipsBone = [string]$config['Hips_Bone']
+
 # If config.ini Desired_Character_Height is not a positive number, just stop.
 $height = 0.0
 $isNumber = [double]::TryParse([string]$config['Desired_Character_Height'], [System.Globalization.NumberStyles]::Float, $dotNumbers, [ref]$height)
@@ -89,9 +95,6 @@ if (-not $isNumber -or -not ($height -gt 0) -or [double]::IsInfinity($height))
     StopWithError "Desired_Character_Height in config.ini must be a positive number, e.g. 1.80."
 }
 $heightText = $height.ToString($dotNumbers)
-
-# Optional. When the line is missing or empty, nothing gis passes and mixamo_to_detis.py keep "*death*".
-$keepRootMotion = [string]$config['Keep_Root_Motion']
 
 # If config.ini Gimp_Path does not point to a file, ask whether to go on without the .dds step.
 $gimpExe = $config['Gimp_Path']
@@ -134,7 +137,7 @@ if ($characterFolders.Count -eq 0)
 }
 
 # The convert functions.
-# They read $blenderExe, $heightText, $keepRootMotion and $gimpExe from the checks above, and the two script paths below.
+# They read $blenderExe, $heightText, $keepRootMotion, $hipsBone and $gimpExe from the checks above, and the two script paths below.
 
 $blenderScript = Join-Path $PSScriptRoot 'mixamo_to_detis.py'
 $gimpScript = Join-Path $PSScriptRoot 'png_to_dds_gimp.py'
@@ -144,6 +147,10 @@ $gimpScript = Join-Path $PSScriptRoot 'png_to_dds_gimp.py'
 function ConvertWithBlender([string]$characterFolder, [string]$outputFolder)
 {
     $blenderArgs = @('-b', '--factory-startup', '--python-exit-code', '1', '--python', $blenderScript, '--', '--input', $characterFolder, '--output', $outputFolder, '--height', $heightText)
+    if ($hipsBone)
+    {
+        $blenderArgs += '--hips-bone', $hipsBone
+    }
     if($keepRootMotion)
     {
         $blenderArgs += '--keep-root-motion', $keepRootMotion

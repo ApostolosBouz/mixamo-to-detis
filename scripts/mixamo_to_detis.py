@@ -15,7 +15,7 @@ from its lowest to its highest vertex in rest pose.
 Note
     This script creates no folders: mixamo_to_detis.ps1 creates --output and --output/png.
 
-What it does (for simply using it see README.md):
+What it does:
 
 Mesh or animation
   - Reads every .fbx directly in --input. An FBX with meshes and either no action
@@ -27,7 +27,7 @@ Mesh or animation
   - An FBX is stale when its .glb is missing or not newer than the FBX. Only stale
     FBXs are exported. If the mesh FBX is stale, the mesh and every animation are
     exported again. If none is stale, the script stops before importing anything.
-    A changed --height is not detected.
+    A changed --height or --hips-bone is not detected.
 
 Mesh file
   - Imports the mesh FBX, drops Mixamo's extra "Geo" empty and its T-pose action.
@@ -54,7 +54,8 @@ Animation files
     still loop seamlessly. Vertical motion and rotation are kept. Moving the entity
     at the removed speed keeps the feet planted; the [summary] lines list that
     speed in m/s. --keep-root-motion (default: "*death*") are left untouched. mixamo_to_detis.ps1
-    takes these patterns from Keep_Root_Motion in config.ini.
+    takes these patterns from Keep_Root_Motion in config.ini, and the Hips bone's
+    name (--hips-bone) from Hips_Bone.
   - Exports armature + that one action as <animation>.glb, sampled every frame
     at 30 fps.
 
@@ -70,8 +71,6 @@ import sys
 
 import bpy
 from mathutils import Matrix, Vector
-
-HIPS = "mixamorig:Hips"
 
 # The endings of colour texture file names, e.g. "_diffuse" in Soldier_Body_diffuse.png.
 # part_name() cuts the ending off to get the part name ("body").
@@ -97,6 +96,7 @@ def parse_args():
     parser.add_argument("--input", required=True, help="Character folder of FBXs: the mesh and the animations")
     parser.add_argument("--height", required=True, type=float, help="Mesh height in metres, lowest to highest vertex")
     parser.add_argument("--keep-root-motion", default="*death*", help="Comma-separated glob patterns (on the animation name) that keep their root motion")
+    parser.add_argument("--hips-bone", default="mixamorig:Hips", help="Name of the hips bone, which carries the root motion")
 
     return parser.parse_args(argv)
 
@@ -791,7 +791,7 @@ def scale_locations(action, scale_factor):
         curve.update()
 
 
-def strip_horizontal_root_motion(action, armature, first_frame, last_frame):
+def strip_horizontal_root_motion(action, armature, hips_bone, first_frame, last_frame):
     """Subtract the Hips' straight-line horizontal drift from the first to the last frame.
 
     Works in armature space (Z up after applying transforms). For a bone with no
@@ -801,15 +801,23 @@ def strip_horizontal_root_motion(action, armature, first_frame, last_frame):
     Args:
         action: The animation's action, already on the mesh's scale.
         armature: The mesh armature.
+        hips_bone: The hips bone's name.
         first_frame: First frame of the action.
         last_frame: Last frame of the action.
 
     Returns:
         (x, y): the removed drift in metres.
+
+    Raises:
+        RuntimeError: The armature has no bone with that name.
     """
-    rest_rotation = armature.data.bones[HIPS].matrix_local.to_3x3()
+    if hips_bone not in armature.data.bones:
+        top_bones = ", ".join(bone.name for bone in armature.data.bones if bone.parent is None)
+        raise RuntimeError("No bone named '%s'. Set Hips_Bone in config.ini. Top bones in this character: %s" % (hips_bone, top_bones))
+
+    rest_rotation = armature.data.bones[hips_bone].matrix_local.to_3x3()
     offset_to_location = rest_rotation.inverted()
-    curves = location_curves(action, HIPS)
+    curves = location_curves(action, hips_bone)
 
     frames = list(range(int(first_frame), int(last_frame) + 1))
     offsets = []
@@ -919,7 +927,7 @@ def build_animations(args, armature, scale_factor, animation_fbxs, stale_fbx_nam
     """Export each stale animation FBX on the mesh armature and print the [summary] lines.
 
     Args:
-        args: Parsed arguments (output, keep_root_motion).
+        args: Parsed arguments (output, keep_root_motion, hips_bone).
         armature: The mesh armature.
         scale_factor: The mesh's scale factor.
         animation_fbxs: Animation FBX file paths.
@@ -955,7 +963,7 @@ def build_animations(args, armature, scale_factor, animation_fbxs, stale_fbx_nam
         keep_root_motion = name_matches(name, args.keep_root_motion)
         removed = (0.0, 0.0)
         if not keep_root_motion:
-            removed = strip_horizontal_root_motion(action, armature, first_frame, last_frame)
+            removed = strip_horizontal_root_motion(action, armature, args.hips_bone, first_frame, last_frame)
         speed = Vector(removed).length / seconds if seconds > 0 else 0.0
 
         glb_path = os.path.join(args.output, name + ".glb")
