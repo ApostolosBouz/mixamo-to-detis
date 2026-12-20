@@ -181,7 +181,7 @@ Now to set up the character:
 
 ## Contributing (or not)
 
-In the current age of agentic coding, managing pull requests is next to impossible for one person with a day job, even on a ~2000 loc project like this one. So if many people start using this tool and find it useful (or if a future Detis build doesn't render it obsolete), I will be giving collab access on an individual basis, always favouring actual acquaintances to online strangers.
+If many people start using this tool and find it useful (or if a future Detis build doesn't render it obsolete), I will be giving collab access on an individual basis, always favouring actual acquaintances to online strangers.
 
 However, feel free to open issues, especially when it comes to bugs surfacing from using other Blender and GIMP versions than the ones I've tested on.
 
