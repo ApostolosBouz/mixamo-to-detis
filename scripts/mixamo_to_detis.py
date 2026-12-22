@@ -53,9 +53,9 @@ Animation files
     the first to the last frame is subtracted, so loops play in place and
     still loop seamlessly. Vertical motion and rotation are kept. Moving the entity
     at the removed speed keeps the feet planted; the [summary] lines list that
-    speed in m/s. --keep-root-motion (default: "*death*") are left untouched. mixamo_to_detis.ps1
-    takes these patterns from Keep_Root_Motion in config.ini, and the Hips bone's
-    name (--hips-bone) from Hips_Bone.
+    speed in m/s. Animations matching --keep-root-motion (default: none) are left untouched.
+    mixamo_to_detis.ps1 takes these patterns from Keep_Root_Motion in config.ini, and the
+    Hips bone's name (--hips-bone) from Hips_Bone.
   - Exports armature + that one action as <animation>.glb, sampled every frame
     at 30 fps.
 
@@ -95,7 +95,7 @@ def parse_args():
     parser.add_argument("--output", required=True, help="Existing folder for the .glb files (.png files go in its existing png subfolder)")
     parser.add_argument("--input", required=True, help="Character folder of FBXs: the mesh and the animations")
     parser.add_argument("--height", required=True, type=float, help="Mesh height in metres, lowest to highest vertex")
-    parser.add_argument("--keep-root-motion", default="*death*", help="Comma-separated glob patterns (on the animation name) that keep their root motion")
+    parser.add_argument("--keep-root-motion", default="", help="Comma-separated glob patterns (on the animation name) that keep their root motion")
     parser.add_argument("--hips-bone", default="mixamorig:Hips", help="Name of the hips bone, which carries the root motion")
 
     return parser.parse_args(argv)

@@ -81,7 +81,7 @@ foreach ($path in $droppedPaths)
     $droppedFolders += (Resolve-Path -LiteralPath $path).ProviderPath
 }
 
-# Optional. When the line is missing or empty, nothing is passed and mixamo_to_detis.py keeps "*death*".
+# Optional. When the line is missing or empty, nothing is passed and every animation plays in place.
 $keepRootMotion = [string]$config['Keep_Root_Motion']
 
 # Optional. When the line is missing or empty, nothing is passed and mixamo_to_detis.py uses "mixamorig:Hips".
