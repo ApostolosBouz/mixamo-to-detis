@@ -387,6 +387,24 @@ def find_mesh_and_animations(paths):
 # Mesh
 # ---------------------------------------------------------------------------
 
+def has_image_data(image):
+    """Check that an image has pixels.
+
+    An FBX can name a texture without embedding it. If Blender can't find the file either,
+    the image is empty and can't be saved.
+
+    Args:
+        image: The image.
+
+    Returns:
+        True if the image is packed or was loaded from disk.
+    """
+    if image.packed_file:
+        return True
+
+    return image.size[0] > 0 and image.size[1] > 0
+
+
 def material_images(material):
     """Find the material's texture images by what they feed.
 
@@ -395,7 +413,7 @@ def material_images(material):
 
     Returns:
         {"albedo": image, "normal": image, "specular": image, "roughness": image}.
-        Kinds the material doesn't use are left out.
+        Kinds the material doesn't use or whose image has no data are left out.
     """
     images = {}
     if not material or not material.use_nodes:
@@ -403,6 +421,10 @@ def material_images(material):
 
     for node in material.node_tree.nodes:
         if node.type != "TEX_IMAGE" or not node.image:
+            continue
+
+        if not has_image_data(node.image):
+            print("[warning] %s: image %s is not used (not in the FBX and not found on disk)" % (material.name, node.image.name))
             continue
 
         for link in node.outputs["Color"].links:
